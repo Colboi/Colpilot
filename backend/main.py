@@ -491,6 +491,25 @@ def update_plugin_settings(plugin_id: str, settings: dict[str, object]) -> Any:
     return handler.status(enabled_plugins[plugin_id])
 
 
+@app.post('/api/plugins/{plugin_id}/actions/{action}')
+def run_plugin_action(
+    plugin_id: str,
+    action: str,
+    payload: dict[str, object] | None = None,
+) -> Any:
+    handler = get_plugin_handler(plugin_id)
+    action_method = getattr(handler, 'perform_action', None)
+    if not callable(action_method):
+        raise HTTPException(
+            status_code=501,
+            detail=f'Plugin action interface is unavailable: {plugin_id}',
+        )
+    try:
+        return action_method(action, payload or {}, enabled_plugins[plugin_id])
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+
+
 @app.post('/api/plugins/{plugin_id}/open-output-directory')
 def open_plugin_output_directory(plugin_id: str) -> Any:
     get_plugin_definition(plugin_id)

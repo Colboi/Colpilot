@@ -38,7 +38,7 @@ try {
     $status = Invoke-RestMethod 'http://127.0.0.1:37651/api/plugins/colmon/status' -TimeoutSec 8
     $status | ConvertTo-Json -Depth 10 | Set-Content (Join-Path $captureRoot 'colmon-status.json') -Encoding utf8
     if ($status.runtime.status -ne 'running') { $issues.Add("持续监控状态异常：$($status.runtime.detail)") }
-    if (@($status.windows).Count -ne 3) { $issues.Add('持续监控窗口数量异常') }
+    if (@($status.windows).Count -ne 5) { $issues.Add('持续监控窗口数量异常') }
     foreach ($window in $status.windows) {
         if ($window.status -ne 'ready' -or -not $window.attached) { $issues.Add("窗口异常：$($window.id) $($window.detail)") }
         $maximumAge = [Math]::Max(180, 2 * $status.refresh_interval_seconds + 120)

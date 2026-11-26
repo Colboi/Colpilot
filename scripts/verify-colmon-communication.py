@@ -19,7 +19,11 @@ from plugins.colmon.native_host import TaskbarWindowController
 
 directory = project_root / 'artifacts' / 'communication-verification' / datetime.now().strftime('%Y%m%d-%H%M%S-%f')
 directory.mkdir(parents=True)
-plugin_root = project_root / 'target/Colpilot/plugins/colmon'
+plugin_root = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else project_root / 'target/Colpilot/plugins/colmon'
+
+
+def codex_windows_ready(status):
+    return all(window['status'] == 'ready' for window in status['windows'] if window['id'].startswith('codex-'))
 
 
 def verify_file_readers():
@@ -32,7 +36,7 @@ def verify_file_readers():
         deadline = time.monotonic() + 20
         while True:
             status = plugin.status(True)
-            if all(window['status'] == 'ready' for window in status['windows']):
+            if codex_windows_ready(status):
                 break
             assert time.monotonic() < deadline, status
             time.sleep(0.1)
@@ -44,7 +48,7 @@ def verify_file_readers():
             while time.monotonic() < deadline:
                 status = plugin.status(True)
                 assert status['runtime']['status'] == 'running', status
-                assert all(window['status'] == 'ready' for window in status['windows']), status
+                assert codex_windows_ready(status), status
                 time.sleep(0.02)
             assert state_path.stat().st_mtime_ns > previous_modified
         print('真实读取句柄持续打开期间状态更新与并发状态查询：通过')

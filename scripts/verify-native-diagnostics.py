@@ -2,6 +2,7 @@ import json
 import os
 import queue
 import subprocess
+import sys
 import threading
 import time
 from datetime import datetime
@@ -9,10 +10,11 @@ from pathlib import Path
 
 
 project_root = Path(__file__).resolve().parent.parent
+plugin_root = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else project_root / 'target/Colpilot/plugins/colmon'
 directory = project_root / 'artifacts' / 'native-diagnostics-verification' / datetime.now().strftime('%Y%m%d-%H%M%S-%f')
 directory.mkdir(parents=True, exist_ok=True)
 process = subprocess.Popen(
-    [str(project_root / 'target/Colpilot/plugins/colmon/native/publish/ColpilotColmonWindows.exe')],
+    [str(plugin_root / 'native/publish/ColpilotColmonWindows.exe')],
     stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
     text=True, encoding='utf-8',
     env={**os.environ, 'COLMON_LOG_DIRECTORY': str(directory),
@@ -31,13 +33,19 @@ reader = threading.Thread(target=read_output, daemon=True)
 reader.start()
 try:
     deadline = time.monotonic() + 15
-    windows = set()
+    windows = {}
+    expected_windows = {
+        'codex-weekly', 'codex-five-hour', 'codex-tokens-today', 'gemini-weekly', 'gemini-five-hour',
+    }
     while True:
         message = messages.get(timeout=max(0.1, deadline - time.monotonic()))
         if message['type'] == 'window' and message['attached']:
-            windows.add(message['windowId'])
+            windows[message['windowId']] = message['placement']
         if message['type'] == 'ready':
-            assert message['windowCount'] == 3 and len(windows) == 3, message
+            assert message['windowCount'] == len(expected_windows) and windows.keys() == expected_windows, message
+            placements = sorted(windows.values(), key=lambda placement: placement['x'])
+            for left, right in zip(placements, placements[1:]):
+                assert left['x'] + left['width'] <= right['x'], windows
             break
         assert time.monotonic() < deadline
     time.sleep(6)
@@ -50,7 +58,7 @@ try:
     assert '窗口宿主退出' in output, output
     assert '窗口宿主定期检查' in output, output
     assert any(message['type'] == 'error' for message in list(messages.queue))
-    print('真实窗口宿主启动、三个任务栏窗口附着、无效命令错误记录及退出验证通过')
+    print('窗口宿主启动、五个任务栏窗口附着、无效命令错误记录及退出验证通过')
 finally:
     if process.poll() is None:
         process.kill()
