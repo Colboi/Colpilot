@@ -32,7 +32,7 @@ logger = logging.getLogger(__name__)
 
 
 BACKEND_PORT = 37651
-APP_VERSION = '0.1.0'
+APP_VERSION = '0.1.1'
 PLUGIN_ROOT = PROJECT_ROOT / 'plugins'
 TOOL_TYPES = {'continuous', 'on_demand'}
 

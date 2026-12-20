@@ -1,6 +1,6 @@
 [package]
 name = "colpilot"
-version = "0.1.0"
+version = "0.1.1"
 description = "Colpilot desktop tool dashboard"
 authors = ["ColboiIN"]
 edition = "2021"
